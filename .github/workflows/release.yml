@@ -1,0 +1,70 @@
+name: Release
+
+# Merging a PR into main = a push to main. Can also be run manually to force a version.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (e.g. v1.0.0). Empty = computed automatically."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency: release   # never two releases at the same time
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml   # same gates as PRs: lint, then test
+
+  version:
+    needs: ci
+    runs-on: ubuntu-latest
+    outputs:
+      next: ${{ steps.bump.outputs.next }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # full history and tags, required by next_version.sh
+      - id: bump
+        env:
+          FORCED: ${{ inputs.version }}
+        run: |
+          if [ -n "${FORCED:-}" ]; then
+            [[ "$FORCED" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected format: vX.Y.Z"; exit 1; }
+            echo "Version requested manually: $FORCED"
+            echo "next=$FORCED" >> "$GITHUB_OUTPUT"
+          else
+            ./scripts/next_version.sh
+          fi
+
+  tag:
+    needs: version
+    if: needs.version.outputs.next != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # only this job can write (tag + release)
+    env:
+      TAG: ${{ needs.version.outputs.next }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Refuse an existing tag (no duplicates)
+        run: |
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "Tag $TAG already exists: release refused."
+            exit 1
+          fi
+      - name: Create and push the annotated tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release $TAG"
+          git push origin "$TAG"
+      - name: Publish the GitHub Release with its notes
+        run: gh release create "$TAG" --verify-tag --title "MarketPulse $TAG" --generate-notes
