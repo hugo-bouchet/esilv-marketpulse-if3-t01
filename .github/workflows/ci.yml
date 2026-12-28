@@ -1,0 +1,38 @@
+name: CI
+
+# On every Pull Request; reused by release.yml (workflow_call) after a merge into main.
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read   # least privilege: the CI only reads the code
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install ruff (same version as requirements.txt)
+        run: pip install "$(grep -E '^ruff==' requirements.txt)"
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test:
+    name: test
+    needs: lint   # tests only run when lint is green
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Tests (deterministic local data, no call to Yahoo)
+        run: pytest -q
