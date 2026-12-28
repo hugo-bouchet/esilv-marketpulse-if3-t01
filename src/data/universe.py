@@ -3,8 +3,6 @@
 Only the data layer knows the Yahoo symbols, the rest of the app uses the canonical tickers.
 """
 
-import os
-
 LOOKBACK = "1y"
 INTERVAL = "1d"
 LOOKBACK_LABEL = "1 year"
