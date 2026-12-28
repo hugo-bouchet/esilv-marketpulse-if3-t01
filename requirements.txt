@@ -1,0 +1,8 @@
+# Direct dependencies of the application
+yfinance==1.9.0
+dash==4.5.2
+plotly==7.2.0
+
+# Quality and tests (used locally and by the GitHub Actions CI)
+pytest==9.2.0
+ruff==0.17.8

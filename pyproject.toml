@@ -1,0 +1,14 @@
+# Quality tool configuration. No packaging: the application is started
+# with "python src/main.py" and the tests with "pytest -q".
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
