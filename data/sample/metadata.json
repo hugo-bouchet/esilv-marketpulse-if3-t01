@@ -1,0 +1,11 @@
+{
+  "source": "Yahoo Finance via yfinance",
+  "extracted_at": "2026-12-28 19:07",
+  "tickers": [
+    "CAC40",
+    "RNO",
+    "TTE"
+  ],
+  "rows": 768,
+  "warning": "Frozen offline sample: NOT LIVE data."
+}
